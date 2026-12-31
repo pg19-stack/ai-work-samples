@@ -1,0 +1,4 @@
+raw_postings/
+audit.json
+__pycache__/
+.env

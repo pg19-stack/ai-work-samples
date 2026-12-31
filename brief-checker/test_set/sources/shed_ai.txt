@@ -1,0 +1,15 @@
+Federal Reserve, Economic Well-Being of U.S. Households in 2025, May 2026 (AI section)
+https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-employment-and-job-quality.htm
+Retrieved 2026-12-25. Excerpt, word for word.
+
+One-in-four workers had used generative AI in the prior month as a part of their job, reflecting widespread adoption of this relatively new technology. Eighty-one percent of people who had used generative AI agreed that using it saves them time, and small majorities of users also agreed that it improved quality (52 percent) and that it enables new tasks (55 percent). Users of generative AI were also more likely to agree that having it available will improve their career relative to agreeing that they worry that it will replace their jobs. Non-users were less positive, however.
+
+Generative AI has begun to affect many people's work lives, with one-fourth of workers using it in the prior month (figure 11).15 Generative AI can save workers time, improve the quality of their work, and enable them to do new things. It also could replace some workers altogether. To understand some of these tradeoffs from workers' perspectives, the SHED included questions asking if workers used AI in their jobs and assessing how much they agreed with a series of statements about generative AI.
+
+Saving time was the most cited benefit of AI, with 44 percent of all workers agreeing that generative AI would save time in their job. The 44 percent who agree that generative AI saves time is higher than the 25 percent of workers who said they used AI in their job in the prior month. Smaller shares of workers agreed that generative AI could improve quality and enable them to do new tasks.
+
+There are large differences in generative AI use by educational attainment (table 5). For example, 43 percent of workers with a graduate degree used AI in the prior month, compared with 10 percent of workers with a high school degree or less who used generative AI. Workers with more education were also more likely to agree that their employer encourages them to use AI.
+
+Workers' levels of autonomy can also influence the adoption of new technologies, and this appears to also be the case with generative AI.16 Thirty percent of employees who often or always have control over how to complete tasks reported using generative AI at work. This compares with 20 percent of those with less control over their work who had adopted generative AI tools.
+
+People with higher levels of education also have more autonomy in how they do their jobs, which may contribute to their higher use of generative AI. Sixty-two percent of employees with a bachelor's degree could often or always choose how they complete tasks compared with 55 percent of all employees (table 6).

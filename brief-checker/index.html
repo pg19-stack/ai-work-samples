@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board brief checker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f5fa);--soft:light-dark(#3c5a66,#a5c3ce);--panel:light-dark(#fff,#0c3140);--line:light-dark(#b4d3dd,#24505f);--bar:light-dark(#2f6f86,#6fb2c9);--hot:light-dark(#c80f5c,#ff7dac);--ask:light-dark(#8a5200,#ffc56e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1180px;margin-inline:auto}.white{background:var(--panel)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,46px);margin-block:0 12px}h2{font-size:clamp(24px,3vw,32px);margin-block:0 8px}h3{font-size:20px;margin:0 0 8px}
+p{margin-block:0 12px}.w{max-width:70ch}.soft{color:var(--soft);font-size:14px}
+label{font-size:14px;color:var(--soft);display:grid;gap:4px}
+select,input,textarea{font:16px/1.5 Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}textarea{min-height:150px;resize:vertical}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{min-height:44px;padding:8px 18px;border:1px solid var(--ink);border-radius:6px;background:none}.go{background:var(--ink);color:var(--bg);font-weight:600}.btn:disabled{opacity:.45;cursor:default}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:20px auto 12px}.ctl label{flex:0 1 300px}
+.tool{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);background:var(--panel);border-radius:10px;overflow:hidden}
+.sheet,.side{padding:clamp(18px,3vw,36px)}.side{border-left:1px solid var(--line)}
+.sheet p{font-size:17px;line-height:1.85;max-width:66ch}
+.num{display:inline;padding:1px 5px;border:0;border-bottom:3px solid var(--line);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--bar) 12%,transparent);font-weight:600;line-height:1.4}
+.num.good{border-color:var(--bar)}.num.bad{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 16%,transparent)}.num.ask{border-color:var(--ask);background:color-mix(in srgb,var(--ask) 16%,transparent)}
+.num[aria-pressed=true]{outline:2px solid var(--ink)}
+.tag{font-weight:600}.tag.bad{color:var(--hot)}.tag.ask{color:var(--ask)}
+blockquote{margin:0 0 12px;padding:12px 14px;background:var(--bg);border-radius:6px;font-size:15px}blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:13px;color:var(--soft)}
+.own{display:grid;gap:14px;background:var(--panel);padding:clamp(18px,3vw,36px);border-radius:10px;margin-bottom:16px}
+.checks{list-style:none;padding:0;margin:0 0 12px;font-size:14px}.checks li{padding-left:22px;position:relative}.checks li::before{content:"✓";position:absolute;left:0}.checks li.no::before{content:"✕"}
+table{border-collapse:collapse;width:100%;margin:16px auto}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px}td.v{font:500 26px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}td.v small{font:400 14px Inter,sans-serif;color:var(--soft);white-space:normal;display:block;margin-top:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:28px;margin-top:20px}
+ul.l{padding-left:20px}ul.l li{margin-bottom:8px;max-width:75ch}a{color:inherit;text-underline-offset:3px}details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;min-height:32px;font-weight:600}
+@media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:500px){td.v{font-size:21px}th,td{padding-right:8px}}
+</style></head><body>
+<header class="band"><h1>Is every number in this brief true?</h1>
+<p class="w" style="margin-inline:auto;max-width:1180px"><span class="w" id="lead" style="display:block">Pick a sample brief or paste your own with its sources. Claude judges each number against the sources, then code checks Claude's evidence. The sample briefs hold planted errors.</span></p>
+<div class="ctl"><label for="pick">Brief<select id="pick"></select></label><button class="btn go" id="run">Check this brief</button><button class="btn" id="stop" hidden>Stop</button><button class="btn" id="next" hidden>Next problem</button></div>
+<p class="soft" id="pub" hidden>This public copy shows saved results from 25 December 2026. Checking a new brief needs Claude, so that part is switched off here.</p>
+<p class="soft" id="msg" role="status"></p>
+<div class="own" id="own" hidden><label for="obrief">Your brief<textarea id="obrief" placeholder="Paste the brief here"></textarea></label>
+<label for="osrc1">Source 1<textarea id="osrc1" placeholder="Paste the source text the numbers came from"></textarea></label><label for="osrc2">Source 2, if any<textarea id="osrc2"></textarea></label>
+<p class="soft">Text you check is sent to Claude on your own account. Don't paste confidential work material. This page doesn't store it.</p></div>
+<div class="tool" id="tool"><div class="sheet"><h2 id="ttl"></h2><div id="brief"></div><p class="soft" id="srcs"></p></div><aside class="side" id="side" aria-live="polite"></aside></div>
+</header>
+<section class="band white"><h2>How often is it right?</h2>
+<p class="w" style="max-width:1180px"><span class="w" style="display:block">The test uses 5 briefs with <span id="cnt"></span>. The fifth was added after the first runs, to be harder. A plain search for each number in the sources is the comparison.</span></p>
+<table><thead><tr><th scope="col">Result</th><th scope="col">Plain search</th><th scope="col">This checker</th></tr></thead><tbody id="res"></tbody></table>
+<p class="soft" id="when"></p><div id="miss"></div>
+<div class="ctl"><button class="btn" id="full">Run the full test</button><button class="btn" id="copy" hidden>Copy the results</button></div><p class="soft" id="fmsg" role="status"></p>
+<label for="dump" id="dumpl" hidden>Full results<textarea id="dump" readonly></textarea></label></section>
+<section class="band"><h2>Claude proposes, code decides</h2><div class="steps">
+<div><h3>Code finds the numbers</h3><p>Rules list every figure, including "one in four" and "half". Claude can't skip one without it showing.</p></div>
+<div><h3>Claude judges the meaning</h3><p>Is it the same group, period, unit and direction as the source? Plain search can't tell.</p></div>
+<div><h3>Code tests the evidence</h3><p>Each quote must be in the source word for word. Any calculation is run again.</p></div>
+<div><h3>A person gets the rest</h3><p>If the evidence fails, the number is marked "Needs a person". It is never approved.</p></div></div></section>
+<section class="band white"><h2>Where it is weak</h2><ul class="l">
+<li>It checks a brief against the sources you give it. It can't tell you whether a source is right.</li>
+<li>The test is small, and the errors were planted, not collected from real briefs. Expect lower scores on messy documents.</li>
+<li>It missed one error in all three runs: "nearly 99 percent" where the source says "over 99 percent". It treats small changes of wording as harmless.</li>
+<li>It sometimes flags a correct number while its own explanation says the number is fine.</li>
+<li>The instructions to Claude name most of the kinds of error that the test plants. After the first run, one bug in the calculator was fixed.</li>
+<li>Claude helped write the test briefs and the answer key, so the test may suit it. A person should check the key.</li>
+<li>Claude's answers can vary between runs. A real rollout would need repeat runs and a named person who signs off.</li>
+<li>It reads English text only, not charts, scans or PDF files. Numbers written as words, such as "twelve banks", are not checked.</li></ul>
+<details><summary>Sources used in the test</summary><ul class="l" id="links"></ul></details>
+<p class="soft">By Pulkit Garg. Built with Claude. Sources are US government publications, quoted word for word. <a href="https://pg19-stack.github.io/PGs-Portfolio/#ai-work">Portfolio</a> · <a href="https://github.com/pg19-stack/ai-work-samples/tree/main/brief-checker">Code and method</a></p></section>
+<script src="checker.js"></script><script src="cases.js"></script><script src="recorded.js"></script>
+<script>{
+const $=i=>document.getElementById(i),K=Checker,C=CASES;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NAME={supported:'Supported',wrong_number:'Wrong number',wrong_meaning:'Wrong meaning',not_found:'Not in the sources',needs_person:'Needs a person'};
+const cls=v=>v==='supported'?'good':v==='needs_person'?'ask':'bad',mark={good:'✓ ',bad:'✕ ',ask:'? '};
+const ERR={not_granted:'Claude was not allowed for this page. Reload the page to be asked again.',rate_limited:'Too many requests, or your Claude limit is reached. Try again later.',session_expired:'Sign in to Claude again, then retry.',refused:'Claude declined this text.',cancelled:'Stopped.',invalid_json:'Claude replied in the wrong format. Try again.',prompt_too_large:'The text is too long. Paste only the parts of the source you need.',sampling_disabled:'Claude is not available on this account.'};
+const say=e=>ERR[e&&e.code]||'Something went wrong. Try again.';
+let sample=null,ctl=null,cur=0,sel=null,done=C.map((c,i)=>RECORDED?.cases[i]?.results||null),own=null,run=RECORDED;
+const ready=window.claude?.use?claude.use('sample').catch(()=>null):Promise.resolve(null);
+C.forEach((c,i)=>$('pick').add(new Option(c.title,i)));$('pick').add(new Option('My own brief','own'));
+const isOwn=()=>$('pick').value==='own';
+const doc=()=>isOwn()?{title:'Your brief',brief:$('obrief').value.trim(),sources:[1,2].map(i=>({name:'Source '+i,text:$('osrc'+i).value.trim()})).filter(s=>s.text)}:C[cur];
+const res=()=>isOwn()?own:done[cur];
+function draw(){
+  const d=doc(),r=res(),cl=K.findNumbers(d.brief);$('own').hidden=!isOwn();$('tool').hidden=isOwn()&&!r;$('ttl').textContent=d.title;
+  const box=$('brief');box.replaceChildren();let p=el('p'),at=0;const put=t=>t.split('\n').forEach((x,i)=>{if(i){box.append(p);p=el('p')}p.append(x)});
+  cl.forEach((c,i)=>{put(d.brief.slice(at,c.at));const v=r&&r[i].verdict,b=el('button','num'+(v?' '+cls(v):''),(v?mark[cls(v)]:'')+c.text);b.setAttribute('aria-pressed',sel===i);b.setAttribute('aria-label',c.text+(v?', '+NAME[v]:', not checked'));b.onclick=()=>{sel=i;draw();if(innerWidth<=820)$('side').scrollIntoView({block:'nearest'})};p.append(b);at=c.end});put(d.brief.slice(at));box.append(p);
+  $('srcs').textContent=(d.sources.length>1?'Sources: ':'Source: ')+d.sources.map(s=>s.name).join('; ');
+  $('next').hidden=!r||!r.some(x=>x.verdict!=='supported');side(d,r,cl);
+}
+function side(d,r,cl){
+  const s=$('side');s.replaceChildren();
+  if(!r){s.append(el('h3','',cl.length+' numbers found'),el('p','','Code has marked every number in the brief. Select "Check this brief" to have Claude judge them.'));return}
+  const n=v=>r.filter(x=>cls(x.verdict)===v).length;
+  if(sel==null){s.append(el('h3','',n('bad')+' of '+r.length+' numbers have a problem'),el('p','',n('good')+' are supported by the source.'+(n('ask')?' '+n('ask')+(n('ask')===1?' needs':' need')+' a person.':'')),el('p','soft','Select a number to see the evidence.'));return}
+  const x=r[sel],k=cls(x.verdict);s.append(el('h3','',x.text),el('p','tag '+k,mark[k]+NAME[x.verdict]));
+  if(x.why)s.append(el('p','',x.why));
+  x.quotes.forEach(q=>{const b=el('blockquote','',q.text);b.append(el('cite','',q.source<0?'Not found in the sources':d.sources[q.source]?.name));s.append(b)});
+  if(x.fix&&x.verdict!=='supported'){s.append(el('p','tag','Suggested fix'),el('p','',x.fix))}
+  s.append(el('p','tag','What code checked'));const u=el('ul','checks');x.checks.forEach(c=>u.append(el('li',c.ok?'':'no',c.text)));s.append(u);
+}
+async function ask(d,signal){
+  const cl=K.findNumbers(d.brief),t0=Date.now();
+  const a=await sample(K.buildPrompt(d.brief,d.sources,cl),{signal,cache:false});
+  let list;try{list=K.parseReply(a.text)}catch{throw{code:'invalid_json',text:a.text+(a.truncated?'\n[cut short]':'')}}
+  return{results:K.verify(cl,list,d.sources),tier:a.modelTierApplied,seconds:Math.round((Date.now()-t0)/1000)};
+}
+const busy=b=>{$('run').disabled=$('full').disabled=$('pick').disabled=b;$('stop').hidden=!b};
+async function guard(out,f){
+  if(ctl)return;ctl=new AbortController();busy(true);
+  try{sample=await ready;if(!sample){out.textContent='Claude is only available when this page is open on claude.ai. '+(RECORDED?'The recorded results are shown.':'');return}await f(ctl.signal)}
+  catch(e){out.textContent=say(e);if(e?.code==='invalid_json'&&e.text){$('dump').value=e.text;$('dumpl').hidden=false;$('dumpl').firstChild.data='What Claude replied'}else if(!ERR[e?.code])console.error(e)}finally{ctl=null;busy(false)}
+}
+$('run').onclick=()=>{const d=doc(),m=$('msg');
+  if(!d.brief||!d.sources.length){m.textContent='Paste a brief and at least one source.';return}
+  if(!K.findNumbers(d.brief).length){m.textContent='There are no numbers to check in this brief.';return}
+  const o=isOwn(),i=cur;m.textContent='Claude is reading the brief and sources. This can take a minute.';
+  guard(m,async s=>{const r=await ask(d,s);if(o)own=r.results;else done[i]=r.results;sel=null;m.textContent='Checked in '+r.seconds+' seconds.';draw()})};
+$('stop').onclick=()=>ctl?.abort();
+$('next').onclick=()=>{const r=res(),bad=r.map((x,i)=>x.verdict!=='supported'?i:-1).filter(i=>i>=0);sel=bad.find(i=>i>(sel??-1))??bad[0];draw()};
+$('pick').onchange=()=>{if(!isOwn())cur=+$('pick').value;sel=null;$('msg').textContent='';draw()};
+['obrief','osrc1','osrc2'].forEach(i=>$(i).addEventListener('input',()=>{if(own){own=null;draw()}}));
+$('full').onclick=()=>{const m=$('fmsg');guard(m,async s=>{const cases=[];
+  for(const c of C){m.textContent='Checking brief '+(cases.length+1)+' of '+C.length+': '+c.title+'.';cases.push({title:c.title,...await ask(c,s)})}
+  const d=new Date();run={date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),cases};cases.forEach((c,i)=>done[i]=c.results);
+  $('dump').value=JSON.stringify(run);$('dumpl').firstChild.data='Full results';$('dumpl').hidden=$('copy').hidden=false;m.textContent='Test finished.';sel=null;draw();table()})};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('dump').value);$('fmsg').textContent='Results copied.'}catch{$('dump').select();$('fmsg').textContent='Press Ctrl+C to copy the selected results.'}};
+function total(rs){const t={errors:0,caught:0,typed:0,correct:0,passed:0,person:0,misses:[]};C.forEach((c,i)=>{const s=K.score(rs[i],c.labels);for(const k in t)t[k]=k==='misses'?t[k].concat(s[k].map(m=>({...m,title:c.title}))):t[k]+s[k]});return t}
+function table(){
+  const base=total(C.map(c=>K.wordSearch(K.findNumbers(c.brief),c.sources))),ai=run&&total(run.cases.map(c=>c.results)),b=$('res');b.replaceChildren();
+  [['Planted errors caught','caught','errors'],['Correct numbers approved','passed','correct'],['Errors given the right type','typed','errors']].forEach(([l,k,o],i)=>{const tr=el('tr'),h=el('th','',l);h.scope='row';tr.append(h);
+    [base,ai].forEach((x,j)=>{const td=el('td','v');if(!x)td.append(el('small','','Not run yet'));else if(i===2&&!j)td.append(el('small','','Can\'t tell types apart'));else td.append(x[k]+' of '+x[o]);tr.append(td)});b.append(tr)});
+  const hist=run?.runs;$('when').textContent=run?(hist?'First of '+hist.length+' runs on '+run.date+'. Across the runs it caught '+hist.map(x=>x.caught).join(', ')+' errors and approved '+hist.map(x=>x.passed).join(', ')+' correct numbers. ':'Your run on '+run.date+'. ')+ai.person+(ai.person===1?' number was':' numbers were')+' sent to a person. A number sent to a person counts as caught if it was wrong, and as not approved if it was correct.':'';
+  const m=$('miss');m.replaceChildren();if(ai&&ai.misses.length){const d=el('details'),u=el('ul','l');d.append(el('summary','','What it got wrong ('+ai.misses.length+')'));ai.misses.forEach(x=>u.append(el('li','',x.title+': "'+x.text+'" should be '+x.want.split(' or ').map(v=>NAME[v]).join(' or ')+'. It said '+NAME[x.got]+'.')));d.append(u);m.append(d)}
+}
+const seen=new Set();C.flatMap(c=>c.sources).forEach(s=>{if(seen.has(s.name))return;seen.add(s.name);const li=el('li'),a=el('a','',s.name);a.href=s.url;li.append(a);$('links').append(li)});
+{const b=total(C.map(c=>K.wordSearch(K.findNumbers(c.brief),c.sources)));$('cnt').textContent=(b.errors+b.correct)+' numbers: '+b.correct+' correct and '+b.errors+' planted errors'}
+if(!window.claude){$('pub').hidden=false;$('run').hidden=$('full').hidden=true;$('pick').querySelector('[value=own]').remove();$('lead').textContent='Pick a sample brief, then select a number to see the evidence. Claude judged each number against the sources, and code checked its evidence. The briefs hold planted errors.'}
+draw();table();
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#own textarea,#pick').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b){e.value=b;if(e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))}})})</script>
+</body></html>

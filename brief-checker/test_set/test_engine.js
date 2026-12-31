@@ -1,0 +1,30 @@
+// Tests of the code around Claude. Run: node test_set/test_engine.js
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const K = require("../checker.js"); const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "../cases.js"), "utf8"))(w);
+let n = 0; const t = (name, f) => { f(); n++; console.log("ok  " + name); };
+const T = s => K.findNumbers(s).map(x => x.text);
+t("every number in the answer key is found, and nothing else", () => w.CASES.forEach(c =>
+  assert.deepStrictEqual(K.findNumbers(c.brief).map(x => [x.at, x.text]), c.labels.map(l => [l.at, l.text]), c.title)));
+t("dates, years and names are not treated as claims", () => assert.deepStrictEqual(T("On May 3, 2026, CET1 and tier 1 in Q3 rose in the second half of 2025."), []));
+t("other number styles", () => assert.deepStrictEqual(T("₹500 crore, 1,250 staff, 25 bps, 3x, two-thirds, sixty-two percent"), ["₹500 crore", "1,250", "25 bps", "3x", "two-thirds", "sixty-two percent"]));
+const src = [{ name: "s", text: "Losses fell to $98 billion. AI use was 33.9% against 19.8%. Use grew 5 percent." }];
+const one = (brief, a) => { const c = K.findNumbers(brief); return K.verify(c, [{ id: 1, quotes: [], calc: "", ...a }], src)[0].verdict; };
+t("true support passes", () => assert.equal(one("Losses were $98 billion", { verdict: "supported", quotes: ["Losses fell to $98 billion"] }), "supported"));
+t("an invented quote is stopped", () => assert.equal(one("Losses were $98 billion", { verdict: "supported", quotes: ["Losses were exactly $98 billion"] }), "needs_person"));
+t("million for billion can't be approved", () => assert.equal(one("Losses were $98 million", { verdict: "supported", quotes: ["Losses fell to $98 billion"] }), "needs_person"));
+t("percentage points for percent can't be approved", () => assert.equal(one("Use grew 5 percentage points", { verdict: "supported", quotes: ["Use grew 5 percent"] }), "needs_person"));
+t("a correct calculation passes", () => assert.equal(one("14 percentage points higher", { verdict: "supported", quotes: ["33.9% against 19.8%"], calc: "33.9-19.8" }), "supported"));
+t("a calculation with a typeset minus, % and a stated answer passes", () => assert.equal(one("14 percentage points higher", { verdict: "supported", quotes: ["33.9% against 19.8%"], calc: "33.9% \u2212 19.8% = 14.1" }), "supported"));
+t("a stated answer can't cover for a wrong sum", () => assert.equal(one("16 percentage points higher", { verdict: "supported", quotes: ["33.9% against 19.8%"], calc: "33.9-19.8=16" }), "needs_person"));
+t("a wrong calculation is stopped", () => assert.equal(one("16 percentage points higher", { verdict: "supported", quotes: ["33.9% against 19.8%"], calc: "33.9-19.8" }), "needs_person"));
+t("a calculation with an outside number is stopped", () => assert.equal(one("14 percentage points higher", { verdict: "supported", quotes: ["33.9% against 19.8%"], calc: "34-20" }), "needs_person"));
+t("a skipped number is stopped", () => assert.equal(K.verify(K.findNumbers("Up 5 percent"), [], src)[0].verdict, "needs_person"));
+t("a made-up verdict is stopped", () => assert.equal(one("Up 5 percent", { verdict: "fine", quotes: ["Use grew 5 percent"] }), "needs_person"));
+t("four times passes for 43 against 10", () => { const c = K.findNumbers("four times the rate"); assert.equal(K.verify(c, [{ id: 1, verdict: "supported", quotes: ["43 percent of A, 10 percent of B"], calc: "43/10" }], [{ name: "s", text: "43 percent of A, 10 percent of B" }])[0].verdict, "supported"); });
+t("calculator refuses code", () => assert(Number.isNaN(K.calculate("alert(1)"))));
+t("reply is read inside a code fence", () => assert.equal(K.parseReply("```json\n[{\"id\":1}]\n```")[0].id, 1));
+t("reply is read after a sentence with brackets", () => assert.equal(K.parseReply('I checked [#1: 5 percent].\n[{"id":1}]')[0].id, 1));
+t("a reply with no list is refused", () => assert.throws(() => K.parseReply("Sorry, no.")));
+const tot = { errors: 0, caught: 0, correct: 0, passed: 0 };
+w.CASES.forEach(c => { const s = K.score(K.wordSearch(K.findNumbers(c.brief), c.sources), c.labels); for (const k in tot) tot[k] += s[k]; console.log("   word search,", c.title, s.caught + "/" + s.errors, "errors,", s.passed + "/" + s.correct, "correct passed;", s.misses.map(m => m.text + ">" + m.got).join(", ")); });
+console.log(n + " tests passed. Word search total:", JSON.stringify(tot), " prompt bytes:", w.CASES.map(c => K.buildPrompt(c.brief, c.sources, K.findNumbers(c.brief)).length).join(" "));
